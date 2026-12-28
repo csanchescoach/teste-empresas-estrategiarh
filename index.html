@@ -63,7 +63,7 @@ input:not([type=radio]),textarea{width:100%;font:17px Archivo,Arial,sans-serif;p
 .item{border-top:1px solid var(--linha);padding:18px 0}
 .item p{margin:0}
 .cta{background:#fff3ea;border-radius:12px;padding:24px;margin-top:20px}
-.cta p{margin:0 0 18px}
+.cta p{margin:0 0 18px}.cta p.erro{margin:12px 0}.cta p.nota{margin:14px 0 0}.pts{margin:6px 0 0;padding:0;list-style:none}.pts li{border-top:1px solid var(--linha);padding:12px 0;font-weight:600}
 .como{padding:44px 0 0}.como>p{max-width:38em;margin:0 0 22px}.como .h2b{margin-top:28px}.como dl{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin:0}.como dl div{border-top:2px solid var(--tinta);padding:14px 0 20px}.como dt{font-weight:800;font-size:20px}.como dd{margin:4px 0 0}
 footer{background:var(--grafite2);color:#fff;padding:32px 0;font-size:16px}
 footer p{margin:0 0 8px}footer a{color:#fff}
@@ -137,7 +137,8 @@ function pergunta(rolar=true){
  if(k)$("volta").onclick=()=>{S.i--;pergunta()};
 }
 function contato(){
- tela(`<h2>Seu resultado está pronto</h2><p>Diga para quem devo mostrar.</p><form id="f" novalidate><label for="nome">Seu nome</label><input id="nome" autocomplete="name" value="${esc(S.nome)}"><label for="wa">WhatsApp com DDD</label><input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="21 99999-9999" value="${esc(S.wa)}"><label for="email">E-mail (opcional)</label><input id="email" type="email" autocomplete="email" value="${esc(S.email)}"><p class="erro" id="erro" role="alert"></p><button class="b">Ver meu resultado</button><p class="nota">Ao continuar, você concorda que Claudia Sanches receba suas respostas e fale com você sobre este teste. Seus dados não são vendidos. Para apagá-los, basta pedir pelo WhatsApp.</p></form><button class="volta" id="volta">Voltar</button>`);
+ const n=sims(),[t,d]=faixa(n),x=fracos().slice(0,3),um=x.length===1;
+ tela(`<div class="placar"><b>${n}/10</b><p>Este é o número de pontos em que o negócio já tem autonomia.</p></div><h2>${t}</h2><p>${d}</p>${x.length?`<h3>${um?"O ponto que falta":"Por onde começar"}</h3><ul class="pts">${x.map(p=>`<li>${p[1]}</li>`).join("")}</ul>`:""}<form id="f" class="cta" novalidate><h3>${x.length?"Veja o que fazer em "+(um?"relação a esse ponto":"cada ponto"):"Quer preparar os próximos líderes?"}</h3><p>${x.length?`Deixe seu nome e WhatsApp para abrir a análise com ${um?"o próximo passo":"os próximos passos"}. Ela aparece aqui, na hora.`:"Deixe seu nome e WhatsApp para ver como podemos continuar."}</p><label for="nome">Seu nome</label><input id="nome" autocomplete="name" value="${esc(S.nome)}"><label for="wa">WhatsApp com DDD</label><input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="21 99999-9999" value="${esc(S.wa)}"><label for="email">E-mail (opcional)</label><input id="email" type="email" autocomplete="email" value="${esc(S.email)}"><p class="erro" id="erro" role="alert"></p><button class="b">${x.length?"Ver minha análise":"Continuar"}</button><p class="nota">Ao continuar, você concorda que Claudia Sanches receba suas respostas e fale com você sobre este teste. Seus dados não são vendidos. Para apagá-los, basta pedir pelo WhatsApp.</p></form><button class="volta" id="volta">Voltar</button>`);
  $("volta").onclick=()=>pergunta();
  $("f").onsubmit=e=>{e.preventDefault();S.nome=$("nome").value.trim();S.wa=$("wa").value.trim();S.email=$("email").value.trim();
   const d=S.wa.replace(/\D/g,"");

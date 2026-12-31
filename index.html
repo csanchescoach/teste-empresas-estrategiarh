@@ -95,7 +95,6 @@ footer p{margin:0 0 8px}footer a{color:#fff}
 const WHATSAPP = "5521975206104"; // só números, com 55 e DDD
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzjP-JBe_Np3OTk7susoGyEOfd7TZt7a2J69wWew_V50tWFVptlOdS7a4rUr__Hsblq/exec"; // envia o lead para o seu e-mail
 const PERGUNTAS = [
- ["A empresa funciona bem se você ficar 15 dias fora?","Autonomia da operação","Liste o que travaria em 15 dias sem você. Escolha um item e passe a outra pessoa ainda neste mês."],
  ["Sócios e líderes seguem as mesmas prioridades para o negócio neste ano?","Estratégia","Peça a cada sócio e líder que escreva as três prioridades do ano. Compare as respostas com as suas."],
  ["Cada líder sabe até que valor pode decidir sozinho?","Limite de decisão","Defina um valor por cargo e registre por escrito. Isso já tira pequenas aprovações da sua mesa."],
  ["Existe alguém preparado para substituir cada pessoa-chave?","Sucessão","Anote as três pessoas que mais fariam falta e quem poderia assumir o lugar de cada uma."],
@@ -104,7 +103,8 @@ const PERGUNTAS = [
  ["A empresa gera receita nova sem depender das suas vendas e dos seus contatos?","Geração de receita","Veja quanto da receita dos últimos 12 meses veio de clientes que você trouxe. Escolha quem vai assumir parte dessa frente."],
  ["Os principais processos funcionam sem a sua cobrança?","Processos","Escolha o processo que mais atrasa entrega ou recebimento. Defina um responsável, um prazo e um número para acompanhar."],
  ["Sua empresa já usa IA para ganhar produtividade na equipe?","IA e produtividade","Escolha uma tarefa repetitiva, teste uma ferramenta de IA por 30 dias e meça as horas poupadas."],
- ["Você tem com quem discutir estratégia antes de decidir?","Apoio para decidir","Reserve uma conversa por mês com alguém de confiança e de fora da operação para pensar as decisões grandes."]
+ ["Você tem com quem discutir estratégia antes de decidir?","Apoio para decidir","Reserve uma conversa por mês com alguém de confiança e de fora da operação para pensar as decisões grandes."],
+ ["A empresa funciona bem se você ficar 15 dias fora?","Autonomia da operação","Liste o que travaria em 15 dias sem você. Escolha um item e passe a outra pessoa ainda neste mês."]
 ];
 const FILTRO = [
  ["papel","Qual é o seu papel na empresa?",["Dono(a) ou sócio(a)","CEO","Diretor(a) ou gestor(a)","Outro"]],
@@ -122,6 +122,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const S={i:0,r:[],nome:"",wa:"",email:"",enviado:false};
 function enviar(p){try{fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)}).catch(()=>{})}catch(e){}}
 function tela(html,rolar=true){app.innerHTML=html;if(rolar){app.focus({preventScroll:true});app.scrollIntoView({block:"start"})}}
+// Conta no Vercel Analytics quantas pessoas chegam a cada etapa (uma vez por visita, sem dados pessoais)
+const vistas=new Set();
+function etapa(nome){if(vistas.has(nome))return;vistas.add(nome);try{window.va&&window.va("pageview",{route:"/etapa/"+nome,path:"/etapa/"+nome})}catch(e){}}
 const sims=()=>S.r.filter(Boolean).length;
 const faixa=n=>n<=4?["A empresa depende demais de você","Boa parte das decisões ainda volta para a sua mesa, e isso limita quanto o negócio consegue crescer. O primeiro passo é preparar quem lidera, a começar por você e seus sócios."]:n<=7?["A empresa já anda, mas há áreas frágeis","Parte da equipe decide bem sem você. Os pontos abaixo mostram onde a dependência continua."]:["A gestão do negócio tem uma boa base","A empresa tem autonomia na maior parte do que avaliamos. Agora vale cuidar do que falta e preparar os próximos líderes."];
 const respostas=()=>PERGUNTAS.map((p,k)=>(k+1)+". "+p[0]+" "+(S.r[k]?"Sim":"Não")).join("\n");
@@ -133,13 +136,14 @@ function zapLead(etapa){const d=S.wa.replace(/\D/g,""),n=S.nome.split(" ")[0];
 function lead(etapa,extra){const n=sims();return{etapa,nome:S.nome+({agendamento:" (QUER AGENDAR, teste para empresas)","sem-investimento":" (não quer investir agora, teste para empresas)"}[etapa]||" (teste para empresas)"),whatsapp:S.wa,email:S.email,indice:n*10,areas:"TESTE PARA DONOS DE EMPRESAS | "+(fracos().map(p=>p[1]).join(" | ")||"nenhum ponto frágil"),relatorio:"TESTE: A EMPRESA ANDA SEM VOCÊ?\nResultado: "+n+" de 10. "+faixa(n)[0]+(extra?"\n\n"+extra:"")+"\n\nResponder no WhatsApp com mensagem pronta:\n"+zapLead(etapa),respostas:respostas(),origem:"teste-donos-empresas"}}
 
 function pergunta(rolar=true){
- const k=S.i;
+ const k=S.i;if(k)etapa("pergunta-"+String(k+1).padStart(2,"0"));
  tela(`<p class="pg">Pergunta ${k+1} de ${PERGUNTAS.length}</p><div class="barra"><i style="width:${(k+1)/PERGUNTAS.length*100}%"></i></div><h2>${PERGUNTAS[k][0]}</h2><div class="sn"><button class="op${S.r[k]===true?" on":""}" id="sim">Sim</button><button class="op${S.r[k]===false?" on":""}" id="nao">Não</button></div>${k?'<button class="volta" id="volta">Voltar</button>':""}`,rolar);
  const vai=v=>{S.r[k]=v;if(k<PERGUNTAS.length-1){S.i++;pergunta()}else contato()};
  $("sim").onclick=()=>vai(true);$("nao").onclick=()=>vai(false);
  if(k)$("volta").onclick=()=>{S.i--;pergunta()};
 }
 function contato(){
+ etapa("nota-e-contato");
  const n=sims(),[t,d]=faixa(n),x=fracos().slice(0,3),um=x.length===1;
  tela(`<div class="placar"><b>${n}/10</b><p>Este é o número de pontos em que o negócio já tem autonomia.</p></div><h2>${t}</h2><p>${d}</p>${x.length?`<h3>${um?"O ponto que falta":"Por onde começar"}</h3><ul class="pts">${x.map(p=>`<li>${p[1]}</li>`).join("")}</ul>`:""}<form id="f" class="cta" novalidate><h3>${x.length?"Veja o que fazer em "+(um?"relação a esse ponto":"cada ponto"):"Quer preparar os próximos líderes?"}</h3><p>${x.length?`Deixe seu nome e WhatsApp para abrir a análise com ${um?"o próximo passo":"os próximos passos"}. Ela aparece aqui, na hora.`:"Deixe seu nome e WhatsApp para ver como podemos continuar."}</p><label for="nome">Seu nome</label><input id="nome" autocomplete="name" value="${esc(S.nome)}"><label for="wa">WhatsApp com DDD</label><input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="21 99999-9999" value="${esc(S.wa)}"><label for="email">E-mail (opcional)</label><input id="email" type="email" autocomplete="email" value="${esc(S.email)}"><p class="erro" id="erro" role="alert"></p><button class="b">${x.length?"Ver minha análise":"Continuar"}</button><p class="nota">Ao continuar, você concorda que Claudia Sanches receba suas respostas e fale com você sobre este teste. Seus dados não são vendidos. Para apagá-los, basta pedir pelo WhatsApp.</p></form><button class="volta" id="volta">Voltar</button>`);
  $("volta").onclick=()=>pergunta();
@@ -152,12 +156,14 @@ function contato(){
   resultado()};
 }
 function resultado(){
+ etapa("deixou-contato");
  const n=sims(),[t,d]=faixa(n),x=fracos().slice(0,3);
  tela(`<div class="placar"><b>${n}/10</b><p>${esc(S.nome.split(" ")[0])}, este é o número de pontos em que o negócio já tem autonomia.</p></div><h2>${t}</h2><p>${d}</p>${x.length?`<h3>${x.length>1?"Comece por aqui":"O ponto que falta"}</h3>${x.map(p=>`<div class="item"><h3>${p[1]}</h3><p>${p[2]}</p></div>`).join("")}`:""}<div class="cta"><h3>Quer olhar para isso comigo?</h3><p>Em uma conversa de 30 minutos, online e sem custo, vemos o que mais limita o negócio e quais líderes precisam ganhar autonomia primeiro. São 6 perguntas rápidas antes de agendar.</p><button class="b" id="ag">Quero agendar a conversa</button></div><p class="nota">Este teste serve para reflexão e não substitui um diagnóstico completo da empresa.</p>`);
  $("ag").onclick=filtro;
 }
 const grupo=([id,q,o])=>`<fieldset><legend>${q}</legend>${o.map(v=>`<label class="r"><input type="radio" name="${id}" value="${v}">${v}</label>`).join("")}</fieldset>`;
 function filtro(){
+ etapa("quer-agendar");
  tela(`<h2>Conte um pouco sobre a empresa</h2><form id="f" novalidate>${FILTRO.slice(0,-1).map(grupo).join("")}<label for="dor">O que mais depende de você e não deveria?</label><textarea id="dor" rows="3" maxlength="400"></textarea><div class="chave">${grupo(FILTRO.at(-1))}<p class="nota">A primeira conversa é sem custo. O trabalho seguinte é um projeto pago, com proposta, prazo e entregas definidos.</p></div><p class="erro" id="erro" role="alert"></p><button class="b">Continuar</button></form><button class="volta" id="volta">Voltar ao resultado</button>`);
  $("volta").onclick=resultado;
  $("f").onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.dor=$("dor").value.trim();
@@ -169,6 +175,7 @@ function filtro(){
   fim(ok,f)};
 }
 function fim(ok,f){
+ etapa(ok?"pediu-agendamento":"sem-investimento");
  if(!ok)return tela(`<h2>Obrigada, ${esc(S.nome.split(" ")[0])}. Recebi suas respostas.</h2><p>A conversa individual é para quem já pode investir na gestão do negócio. Quando chegar esse momento, refaça o teste e agende.</p><p>Enquanto isso, comece pelos pontos do seu resultado e acompanhe o conteúdo sobre liderança e gestão no Instagram.</p><a class="b" href="https://www.instagram.com/estrategiarh2021/">Seguir @estrategiarh2021</a>`);
  const m=`Olá, Claudia! Sou ${S.nome} e fiz o teste "A empresa anda sem você?". Meu resultado foi ${sims()} de 10.\n\nPessoas na empresa: ${f.tamanho}\nQuem decide a estratégia: ${f.decide}\nO que mais depende de mim: ${f.dor}\nQuero começar: ${f.quando}\nInvestimento: ${f.investir}\n\nGostaria de agendar a conversa de 30 minutos.`;
  tela(`<h2>Tudo certo, ${esc(S.nome.split(" ")[0])}. Recebi suas respostas.</h2><p>Vou entrar em contato em breve pelo WhatsApp ${esc(S.wa)} para agendar a nossa conversa. Você não precisa fazer mais nada.</p><p>Se preferir adiantar, pode me escrever quando quiser.</p><a class="b s" id="zap" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}">Escrever agora (opcional)</a>`);
